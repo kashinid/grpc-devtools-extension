@@ -13,9 +13,28 @@ chrome.runtime.onConnect.addListener((port) => {
   if (port.name === 'grpc-devtools-port') {
     // Это DevTools панель
     port.onMessage.addListener((message) => {
+      // Игнорируем ошибки runtime.lastError
+      if (chrome.runtime.lastError) {
+        const errorMsg = chrome.runtime.lastError.message;
+        if (errorMsg && (errorMsg.includes('message channel is closed') || 
+                         errorMsg.includes('back/forward cache'))) {
+          console.debug('[background] Port closed (BFCache), ignoring message');
+          return;
+        }
+      }
+      
       if (message.type === 'init') {
         const tabId = message.tabId;
         if (typeof tabId === 'number') {
+          // Если для этого tabId уже есть порт, очищаем старый
+          if (devToolsPorts[tabId] && devToolsPorts[tabId] !== port) {
+            try {
+              devToolsPorts[tabId].disconnect();
+            } catch (e) {
+              // Игнорируем ошибку
+            }
+          }
+          
           // Сохраняем состояние панели
           panelStates[tabId] = {
             port,
@@ -27,14 +46,39 @@ chrome.runtime.onConnect.addListener((port) => {
 
           port.onDisconnect.addListener(() => {
             console.debug(`[background] Panel for tab ${tabId} disconnected`);
-            handlePanelDisconnection(tabId);
+            // Удаляем порт только если это тот же порт
+            if (devToolsPorts[tabId] === port) {
+              handlePanelDisconnection(tabId);
+            }
           });
+          
+          console.debug(`[background] Panel for tab ${tabId} connected/reconnected`);
         }
       } else if (message.action === 'panelClosed') {
         const tabId = message.tabId;
         if (typeof tabId === 'number' && panelStates[tabId]) {
           panelStates[tabId].isActive = false;
           console.debug(`[background] Panel for tab ${tabId} explicitly closed`);
+        }
+      } else if (message.action === 'ping') {
+        // Ответ на ping для проверки соединения
+        const tabId = message.tabId || (port.sender && port.sender.tab && port.sender.tab.id);
+        if (tabId && devToolsPorts[tabId] === port) {
+          // Соединение активно, ничего не делаем
+        }
+      }
+    });
+    
+    // Обработка ошибок при отправке сообщений
+    port.onDisconnect.addListener(() => {
+      // Находим tabId для этого порта
+      for (const [tabId, p] of Object.entries(devToolsPorts)) {
+        if (p === port) {
+          console.debug(`[background] Port for tab ${tabId} disconnected`);
+          if (panelStates[tabId] && panelStates[tabId].port === port) {
+            handlePanelDisconnection(parseInt(tabId));
+          }
+          break;
         }
       }
     });
@@ -54,7 +98,26 @@ chrome.runtime.onConnect.addListener((port) => {
       if (message.action === 'gRPCNetworkCall') {
         const devToolsPort = devToolsPorts[tabId];
         if (devToolsPort) {
-          devToolsPort.postMessage(message);
+          try {
+            devToolsPort.postMessage(message);
+            
+            // Проверяем ошибки после отправки
+            if (chrome.runtime.lastError) {
+              const errorMsg = chrome.runtime.lastError.message;
+              if (errorMsg && (errorMsg.includes('message channel is closed') || 
+                               errorMsg.includes('back/forward cache'))) {
+                console.debug(`[background] DevTools port for tab ${tabId} closed (BFCache), message not sent`);
+                // Не удаляем порт, так как панель может переподключиться
+              }
+            }
+          } catch (e) {
+            if (e.message && (e.message.includes('message channel is closed') ||
+                              e.message.includes('Extension context invalidated'))) {
+              console.debug(`[background] Failed to send message to DevTools for tab ${tabId}`, e.message);
+            } else {
+              console.debug(`[background] Error sending message to DevTools for tab ${tabId}`, e);
+            }
+          }
         }
       }
     });

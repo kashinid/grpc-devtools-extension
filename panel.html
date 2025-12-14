@@ -6,28 +6,96 @@
   <title>gRPC-Web DevTools</title>
   <style>
     :root {
-      /* Цвета для светлой темы */
-      --bg: #f8f9fa;
-      --bg-panel: #ffffff;
-      --bg-hover: #f5f7fa;
-      --bg-selected: #eef3fa;
-      --border: #e0e4eb;
-      --text: #212529;
-      --text-light: #6c757d;
-      --text-lighter: #495057;
-      --accent: #3366ff;
+      /* Цвета для светлой темы (Taiga UI v3) */
+      --bg: #f5f5f6; /* tui-base-02 */
+      --bg-panel: #ffffff; /* tui-base-01 */
+      --bg-hover: #ededf0; /* tui-base-03 */
+      --bg-selected: #e7e8eb; /* tui-base-03 hover */
+      --border: #d7d8db; /* tui-base-04 */
+      --text: #2c2d37; /* tui-base-08 */
+      --text-light: #5c6370; /* tui-base-07 */
+      --text-lighter: #828996; /* tui-base-06 */
+      --accent: #526ED3; /* tui-primary */
       --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       --shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
       --transition: all 0.2s ease;
-      --success-bg: #e6f7ee;
-      --success-text: #00a650;
-      --warning-bg: #fff8e6;
-      --warning-text: #d48806;
-      --error-bg: #fff1f0;
-      --error-text: #cf1322;
-      --highlight: rgba(51, 102, 255, 0.2);
+      --success-bg: #e8f5e9;
+      --success-text: #4caf50; /* tui-success */
+      --warning-bg: #fff3e0;
+      --warning-text: #ff9800; /* tui-warning */
+      --error-bg: #ffebee;
+      --error-text: #f44336; /* tui-error */
+      --highlight: rgba(82, 110, 211, 0.2); /* tui-primary with opacity */
       --highlight-current: var(--accent);
-      --code-bg: #f9fafb;
+      --code-bg: #f5f5f6; /* tui-base-02 */
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(.theme-light) {
+        /* Цвета для темной темы (Taiga UI v3) */
+        --bg: #1a1b1f; /* tui-base-09 */
+        --bg-panel: #2c2d37; /* tui-base-08 */
+        --bg-hover: #3a3b42; /* tui-base-08 hover */
+        --bg-selected: #484951; /* tui-base-08 selected */
+        --border: #5c6370; /* tui-base-07 */
+        --text: #f5f5f6; /* tui-base-02 */
+        --text-light: #b8bcc8; /* tui-base-05 */
+        --text-lighter: #828996; /* tui-base-06 */
+        --accent: #6B7DD8; /* tui-primary для темной темы */
+        --code-bg: #2c2d37; /* tui-base-08 */
+        --success-bg: #1b3a1f;
+        --success-text: #66bb6a; /* tui-success для темной темы */
+        --warning-bg: #3d2e1a;
+        --warning-text: #ffb74d; /* tui-warning для темной темы */
+        --error-bg: #3d1f1f;
+        --error-text: #ef5350; /* tui-error для темной темы */
+        --highlight: rgba(107, 125, 216, 0.2); /* tui-primary с opacity для темной темы */
+        --highlight-current: var(--accent);
+      }
+    }
+
+    /* Принудительная темная тема (Taiga UI v3) */
+    :root.theme-dark {
+      --bg: #1a1b1f; /* tui-base-09 */
+      --bg-panel: #2c2d37; /* tui-base-08 */
+      --bg-hover: #3a3b42; /* tui-base-08 hover */
+      --bg-selected: #484951; /* tui-base-08 selected */
+      --border: #5c6370; /* tui-base-07 */
+      --text: #f5f5f6; /* tui-base-02 */
+      --text-light: #b8bcc8; /* tui-base-05 */
+      --text-lighter: #828996; /* tui-base-06 */
+      --accent: #6B7DD8; /* tui-primary для темной темы */
+      --code-bg: #2c2d37; /* tui-base-08 */
+      --success-bg: #1b3a1f;
+      --success-text: #66bb6a; /* tui-success для темной темы */
+      --warning-bg: #3d2e1a;
+      --warning-text: #ffb74d; /* tui-warning для темной темы */
+      --error-bg: #3d1f1f;
+      --error-text: #ef5350; /* tui-error для темной темы */
+      --highlight: rgba(107, 125, 216, 0.2); /* tui-primary с opacity для темной темы */
+      --highlight-current: var(--accent);
+    }
+
+    /* Принудительная светлая тема (Taiga UI v3) */
+    :root.theme-light {
+      --bg: #f5f5f6; /* tui-base-02 */
+      --bg-panel: #ffffff; /* tui-base-01 */
+      --bg-hover: #ededf0; /* tui-base-03 */
+      --bg-selected: #e7e8eb; /* tui-base-03 hover */
+      --border: #d7d8db; /* tui-base-04 */
+      --text: #2c2d37; /* tui-base-08 */
+      --text-light: #5c6370; /* tui-base-07 */
+      --text-lighter: #828996; /* tui-base-06 */
+      --accent: #526ED3; /* tui-primary */
+      --code-bg: #f5f5f6; /* tui-base-02 */
+      --success-bg: #e8f5e9;
+      --success-text: #4caf50; /* tui-success */
+      --warning-bg: #fff3e0;
+      --warning-text: #ff9800; /* tui-warning */
+      --error-bg: #ffebee;
+      --error-text: #f44336; /* tui-error */
+      --highlight: rgba(82, 110, 211, 0.2); /* tui-primary with opacity */
+      --highlight-current: var(--accent);
     }
 
     body {
@@ -309,6 +377,64 @@
       margin-top: 8px;
     }
 
+    /* JSON Syntax Highlighting */
+    pre .json-key {
+      color: var(--json-key-color, #0c73a2);
+    }
+
+    pre .json-string {
+      color: var(--json-string-color, #032f62);
+    }
+
+    pre .json-number {
+      color: var(--json-number-color, #005cc5);
+    }
+
+    pre .json-boolean {
+      color: var(--json-boolean-color, #e36209);
+    }
+
+    pre .json-null {
+      color: var(--json-null-color, #6f42c1);
+    }
+
+    pre .json-punctuation {
+      color: var(--json-punctuation-color, var(--text-lighter));
+      opacity: 0.7;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not(.theme-light) {
+        /* Цвета подсветки JSON для темной темы (Taiga UI v3) */
+        --json-key-color: #6B7DD8; /* tui-primary */
+        --json-string-color: #66bb6a; /* tui-success */
+        --json-number-color: #ffb74d; /* tui-warning */
+        --json-boolean-color: #ffb74d; /* tui-warning */
+        --json-null-color: #b8bcc8; /* tui-base-05 */
+        --json-punctuation-color: #828996; /* tui-base-06 */
+      }
+    }
+
+    :root.theme-dark {
+      /* Цвета подсветки JSON для темной темы (Taiga UI v3) */
+      --json-key-color: #6B7DD8; /* tui-primary */
+      --json-string-color: #66bb6a; /* tui-success */
+      --json-number-color: #ffb74d; /* tui-warning */
+      --json-boolean-color: #ffb74d; /* tui-warning */
+      --json-null-color: #b8bcc8; /* tui-base-05 */
+      --json-punctuation-color: #828996; /* tui-base-06 */
+    }
+
+    :root.theme-light {
+      /* Цвета подсветки JSON для светлой темы (Taiga UI v3) */
+      --json-key-color: #526ED3; /* tui-primary */
+      --json-string-color: #4caf50; /* tui-success */
+      --json-number-color: #ff9800; /* tui-warning */
+      --json-boolean-color: #ff9800; /* tui-warning */
+      --json-null-color: #5c6370; /* tui-base-07 */
+      --json-punctuation-color: #828996; /* tui-base-06 */
+    }
+
     mark.highlight {
       background-color: var(--highlight);
       color: var(--text);
@@ -326,6 +452,11 @@
       font-weight: bold;
     }
 
+    /* Иконка темы - скрыта по умолчанию, показывается только при необходимости */
+    #theme-icon {
+      transition: var(--transition);
+    }
+
     /* Скроллбар */
     ::-webkit-scrollbar {
       width: 8px;
@@ -341,7 +472,7 @@
     }
 
     ::-webkit-scrollbar-thumb:hover {
-      background: #d0d0d0;
+      background: var(--text-lighter);
     }
   </style>
 </head>
@@ -356,6 +487,11 @@
   <div class="details">
     <div class="toolbar">
       <div class="toolbar-content">
+        <button class="toolbar-btn" id="theme-toggle" title="Переключить тему">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" id="theme-icon">
+            <path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-2.25A.75.75 0 0112 18zM7.758 17.303a.75.75 0 00-1.061-1.06l-1.591 1.59a.75.75 0 001.06 1.061l1.591-1.59zM6 12a.75.75 0 01-.75.75H3a.75.75 0 010-1.5h2.25A.75.75 0 016 12zM6.697 7.757a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 00-1.061 1.06l1.59 1.591z"></path>
+          </svg>
+        </button>
         <button class="toolbar-btn" id="clear-btn" title="Очистить список">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
             <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path>

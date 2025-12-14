@@ -11,6 +11,8 @@ const detailError = document.getElementById("detail-error");
 
 const clearBtn = document.getElementById("clear-btn");
 const captureToggle = document.getElementById("capture-toggle");
+const themeToggle = document.getElementById("theme-toggle");
+const themeIcon = document.getElementById("theme-icon");
 
 const searchInput = document.getElementById("search-input");
 const clearSearchBtn = document.getElementById("clear-search");
@@ -128,13 +130,236 @@ function safeStringify(obj) {
   }
 }
 
+// === JSON Syntax Highlighting ===
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function highlightJSON(jsonString) {
+  if (!jsonString || typeof jsonString !== 'string') {
+    return escapeHtml(String(jsonString));
+  }
+
+  // Если это не валидный JSON (например, "(undefined)" или "(нет данных)"), просто экранируем
+  if (jsonString.startsWith('(') || jsonString === 'null' || jsonString === '') {
+    return escapeHtml(jsonString);
+  }
+
+  try {
+    // Пытаемся распарсить JSON для проверки валидности
+    JSON.parse(jsonString);
+  } catch (e) {
+    // Если не валидный JSON, просто экранируем
+    return escapeHtml(jsonString);
+  }
+
+  // Используем подход с токенами: находим все паттерны в исходном JSON
+  // и строим результат по частям, не смешивая HTML с исходным текстом
+  
+  const tokens = [];
+  
+  // Функция для проверки, не перекрывается ли токен с уже добавленными
+  function overlapsWithExisting(start, end) {
+    return tokens.some(t => !(end <= t.start || start >= t.end));
+  }
+  
+  // 1. Находим ключи (строки перед двоеточием)
+  const keyRegex = /"([^"\\]|\\.)*"\s*:/g;
+  let match;
+  while ((match = keyRegex.exec(jsonString)) !== null) {
+    const keyMatch = match[0].match(/^"([^"]*)"\s*:/);
+    if (keyMatch && !overlapsWithExisting(match.index, match.index + match[0].length)) {
+      tokens.push({
+        type: 'key',
+        start: match.index,
+        end: match.index + match[0].length,
+        key: keyMatch[1],
+        fullMatch: match[0]
+      });
+    }
+  }
+  
+  // 2. Находим строки (но не ключи)
+  const stringRegex = /"([^"\\]|\\.)*"/g;
+  const keyPositions = tokens.filter(t => t.type === 'key').map(t => ({ start: t.start, end: t.end }));
+  
+  while ((match = stringRegex.exec(jsonString)) !== null) {
+    // Проверяем, не является ли это ключом
+    const isKey = keyPositions.some(kp => 
+      match.index >= kp.start && match.index + match[0].length <= kp.end
+    );
+    
+    if (!isKey && !overlapsWithExisting(match.index, match.index + match[0].length)) {
+      const stringContent = match[0].slice(1, -1); // Убираем кавычки
+      tokens.push({
+        type: 'string',
+        start: match.index,
+        end: match.index + match[0].length,
+        content: stringContent,
+        fullMatch: match[0]
+      });
+    }
+  }
+  
+  // 3. Находим булевы значения
+  const boolRegex = /\b(true|false)\b/g;
+  while ((match = boolRegex.exec(jsonString)) !== null) {
+    if (!overlapsWithExisting(match.index, match.index + match[0].length)) {
+      tokens.push({
+        type: 'boolean',
+        start: match.index,
+        end: match.index + match[0].length,
+        content: match[0]
+      });
+    }
+  }
+  
+  // 4. Находим null
+  const nullRegex = /\bnull\b/g;
+  while ((match = nullRegex.exec(jsonString)) !== null) {
+    if (!overlapsWithExisting(match.index, match.index + match[0].length)) {
+      tokens.push({
+        type: 'null',
+        start: match.index,
+        end: match.index + match[0].length,
+        content: match[0]
+      });
+    }
+  }
+  
+  // 5. Находим числа
+  const numberRegex = /(-?\d+\.?\d*)/g;
+  while ((match = numberRegex.exec(jsonString)) !== null) {
+    if (!overlapsWithExisting(match.index, match.index + match[0].length)) {
+      tokens.push({
+        type: 'number',
+        start: match.index,
+        end: match.index + match[0].length,
+        content: match[0]
+      });
+    }
+  }
+  
+  // Сортируем токены по позиции
+  tokens.sort((a, b) => a.start - b.start);
+  
+  // Строим результат по частям
+  let result = '';
+  let lastPos = 0;
+  
+  tokens.forEach(token => {
+    // Добавляем текст до токена (экранированный)
+    if (token.start > lastPos) {
+      const textBefore = jsonString.substring(lastPos, token.start);
+      const escaped = escapeHtml(textBefore);
+      // Подсвечиваем знаки препинания в тексте
+      result += escaped.replace(/([{}[\],:])/g, '<span class="json-punctuation">$1</span>');
+    }
+    
+    // Добавляем токен с подсветкой
+    switch (token.type) {
+      case 'key':
+        result += `<span class="json-punctuation">"</span><span class="json-key">${escapeHtml(token.key)}</span><span class="json-punctuation">"</span><span class="json-punctuation">:</span>`;
+        break;
+      case 'string':
+        result += `<span class="json-punctuation">"</span><span class="json-string">${escapeHtml(token.content)}</span><span class="json-punctuation">"</span>`;
+        break;
+      case 'boolean':
+        result += `<span class="json-boolean">${escapeHtml(token.content)}</span>`;
+        break;
+      case 'null':
+        result += '<span class="json-null">null</span>';
+        break;
+      case 'number':
+        result += `<span class="json-number">${escapeHtml(token.content)}</span>`;
+        break;
+    }
+    
+    lastPos = token.end;
+  });
+  
+  // Добавляем оставшийся текст
+  if (lastPos < jsonString.length) {
+    const textAfter = jsonString.substring(lastPos);
+    const escaped = escapeHtml(textAfter);
+    result += escaped.replace(/([{}[\],:])/g, '<span class="json-punctuation">$1</span>');
+  }
+  
+  return result;
+}
+
 // === Highlight Utility ===
 function highlightInElement(element, query) {
   if (!query || !element) return;
-  const text = element.textContent;
+  
+  // Получаем исходный текст без HTML разметки для поиска
+  const text = element.textContent || element.innerText;
+  if (!text) return;
+  
   const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const regex = new RegExp(`(${escapedQuery})`, 'gi');
-  element.innerHTML = text.replace(regex, '<mark class="highlight">$1</mark>');
+  
+  // Сохраняем текущий HTML (может содержать подсветку JSON)
+  let html = element.innerHTML;
+  
+  // Удаляем существующие подсветки поиска
+  html = html.replace(/<mark class="highlight[^"]*">/gi, '');
+  html = html.replace(/<\/mark>/gi, '');
+  
+  // Восстанавливаем подсветку JSON и добавляем подсветку поиска
+  // Используем простой подход: работаем с текстовым содержимым, но сохраняем структуру
+  const tempDiv = document.createElement('div');
+  tempDiv.innerHTML = html;
+  
+  // Функция для рекурсивного обхода и замены текста в текстовых узлах
+  function processNode(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const nodeText = node.textContent;
+      const matches = [...nodeText.matchAll(new RegExp(escapedQuery, 'gi'))];
+      
+      if (matches.length > 0) {
+        const fragment = document.createDocumentFragment();
+        let lastIndex = 0;
+        
+        matches.forEach(match => {
+          // Текст до совпадения
+          if (match.index > lastIndex) {
+            fragment.appendChild(document.createTextNode(nodeText.substring(lastIndex, match.index)));
+          }
+          
+          // Подсвеченное совпадение
+          const mark = document.createElement('mark');
+          mark.className = 'highlight';
+          mark.textContent = match[0];
+          fragment.appendChild(mark);
+          
+          lastIndex = match.index + match[0].length;
+        });
+        
+        // Текст после последнего совпадения
+        if (lastIndex < nodeText.length) {
+          fragment.appendChild(document.createTextNode(nodeText.substring(lastIndex)));
+        }
+        
+        // Заменяем текстовый узел на фрагмент
+        if (node.parentNode) {
+          node.parentNode.replaceChild(fragment, node);
+        }
+      }
+    } else if (node.nodeType === Node.ELEMENT_NODE) {
+      // Рекурсивно обрабатываем дочерние узлы (создаем копию массива, так как мы изменяем DOM)
+      const children = Array.from(node.childNodes);
+      children.forEach(child => processNode(child));
+    }
+  }
+  
+  // Обрабатываем все узлы
+  const children = Array.from(tempDiv.childNodes);
+  children.forEach(child => processNode(child));
+  
+  element.innerHTML = tempDiv.innerHTML;
 }
 
 // === UI Functions ===
@@ -210,9 +435,14 @@ function toggleRequest(id) {
     detailMethod.textContent = req.method;
     detailType.textContent = req.methodType;
 
-    detailRequest.textContent = req.request ? safeStringify(req.request) : '(нет данных)';
-    detailResponse.textContent = req.response ? safeStringify(req.response) : '(нет данных)';
-    detailError.textContent = req.error ? safeStringify(req.error) : '(нет ошибки)';
+    // Используем подсветку JSON для вывода
+    const requestStr = req.request ? safeStringify(req.request) : '(нет данных)';
+    const responseStr = req.response ? safeStringify(req.response) : '(нет данных)';
+    const errorStr = req.error ? safeStringify(req.error) : '(нет ошибки)';
+
+    detailRequest.innerHTML = highlightJSON(requestStr);
+    detailResponse.innerHTML = highlightJSON(responseStr);
+    detailError.innerHTML = highlightJSON(errorStr);
 
     details.style.display = 'block';
 
@@ -349,10 +579,13 @@ function scrollToCurrentHighlight() {
 function clearHighlights() {
   if (!contextValid) return;
 
-  // Очищаем детали
+  // Очищаем подсветку поиска в деталях, но сохраняем подсветку JSON
   [detailRequest, detailResponse, detailError].forEach(el => {
-    if (el && el.children.length > 0) {
-      el.textContent = el.textContent;
+    if (el) {
+      // Удаляем только подсветку поиска (mark.highlight), сохраняя подсветку JSON
+      const html = el.innerHTML;
+      const cleaned = html.replace(/<mark class="highlight[^"]*">/gi, '').replace(/<\/mark>/gi, '');
+      el.innerHTML = cleaned;
     }
   });
 
@@ -367,6 +600,114 @@ function clearHighlights() {
   allHighlights = [];
   currentHighlightIndex = -1;
   updateSearchCount();
+}
+
+// === Theme Management ===
+function getStoredTheme() {
+  try {
+    return localStorage.getItem('grpc-devtools-theme') || 'auto';
+  } catch (e) {
+    return 'auto';
+  }
+}
+
+function setStoredTheme(theme) {
+  try {
+    localStorage.setItem('grpc-devtools-theme', theme);
+  } catch (e) {
+    console.debug('[panel] Could not save theme preference', e);
+  }
+}
+
+function applyTheme(theme) {
+  const root = document.documentElement;
+  root.classList.remove('theme-light', 'theme-dark');
+  
+  if (theme === 'light') {
+    root.classList.add('theme-light');
+    updateThemeIcon('dark');
+  } else if (theme === 'dark') {
+    root.classList.add('theme-dark');
+    updateThemeIcon('light');
+  } else {
+    // auto - используем системные настройки
+    updateThemeIcon('auto');
+  }
+}
+
+function updateThemeIcon(targetTheme) {
+  if (!themeIcon) return;
+  
+  // SVG для светлой темы (солнце)
+  const sunIcon = '<path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-2.25A.75.75 0 0112 18zM7.758 17.303a.75.75 0 00-1.061-1.06l-1.591 1.59a.75.75 0 001.06 1.061l1.591-1.59zM6 12a.75.75 0 01-.75.75H3a.75.75 0 010-1.5h2.25A.75.75 0 016 12zM6.697 7.757a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 00-1.061 1.06l1.59 1.591z"></path>';
+  
+  // SVG для темной темы (луна)
+  const moonIcon = '<path d="M9.528 1.718a.75.75 0 01.162.819A8.97 8.97 0 009 6a9 9 0 009 9 8.97 8.97 0 003.463-.69.75.75 0 01.981.98 10.503 10.503 0 01-9.694 6.46c-5.799 0-10.5-4.701-10.5-10.5 0-4.368 2.667-8.112 6.46-9.694a.75.75 0 01.818.162z"></path>';
+  
+  // targetTheme - это тема, на которую можно переключиться
+  // Если targetTheme === 'dark', значит сейчас светлая тема, показываем луну
+  // Если targetTheme === 'light', значит сейчас темная тема, показываем солнце
+  // Если targetTheme === 'auto', определяем текущую системную тему
+  
+  let isCurrentlyDark = false;
+  
+  if (targetTheme === 'auto') {
+    // В режиме auto определяем текущую системную тему
+    isCurrentlyDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  } else if (targetTheme === 'dark') {
+    // Если можем переключиться на dark, значит сейчас light
+    isCurrentlyDark = false;
+  } else {
+    // Если можем переключиться на light, значит сейчас dark
+    isCurrentlyDark = true;
+  }
+  
+  // Если сейчас темная тема, показываем солнце (для переключения на светлую)
+  // Если сейчас светлая тема, показываем луну (для переключения на темную)
+  if (isCurrentlyDark) {
+    themeIcon.innerHTML = sunIcon;
+    themeToggle.title = 'Переключить на светлую тему';
+  } else {
+    themeIcon.innerHTML = moonIcon;
+    themeToggle.title = 'Переключить на темную тему';
+  }
+}
+
+function toggleTheme() {
+  const currentTheme = getStoredTheme();
+  let newTheme;
+  
+  if (currentTheme === 'auto') {
+    // Если auto, переключаемся на противоположную системной
+    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    newTheme = prefersDark ? 'light' : 'dark';
+  } else if (currentTheme === 'light') {
+    newTheme = 'dark';
+  } else {
+    newTheme = 'light';
+  }
+  
+  setStoredTheme(newTheme);
+  applyTheme(newTheme);
+}
+
+function initTheme() {
+  const savedTheme = getStoredTheme();
+  applyTheme(savedTheme);
+}
+
+// Инициализация темы при загрузке
+if (themeToggle) {
+  themeToggle.onclick = toggleTheme;
+  initTheme();
+  
+  // Слушаем изменения системной темы, если выбрана auto
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+    if (getStoredTheme() === 'auto') {
+      // Просто обновляем иконку, тема применится автоматически через CSS
+      updateThemeIcon('auto');
+    }
+  });
 }
 
 // === Controls ===
@@ -708,9 +1049,9 @@ function initPanel() {
 
   // Инициализируем UI
   details.style.display = 'none';
-  detailRequest.textContent = '(нет)';
-  detailResponse.textContent = '(нет)';
-  detailError.textContent = '(нет)';
+  detailRequest.innerHTML = highlightJSON('(нет)');
+  detailResponse.innerHTML = highlightJSON('(нет)');
+  detailError.innerHTML = highlightJSON('(нет)');
 
   updateCaptureButton();
   performSearch();

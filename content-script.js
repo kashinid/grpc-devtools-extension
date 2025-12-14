@@ -150,6 +150,16 @@ function connectToDevTools() {
     // Обработчик отключения
     devToolsPort.onDisconnect.addListener(() => {
       console.debug('[content-script] DevTools port disconnected');
+      
+      // Проверяем причину отключения
+      if (chrome.runtime.lastError) {
+        const errorMsg = chrome.runtime.lastError.message;
+        if (errorMsg && (errorMsg.includes('message channel is closed') || 
+                         errorMsg.includes('back/forward cache'))) {
+          console.debug('[content-script] Port closed due to BFCache, will reconnect when page becomes visible');
+        }
+      }
+      
       devToolsPort = null;
       panelConnected = false;
 
@@ -160,6 +170,11 @@ function connectToDevTools() {
           reconnectAttempts++;
           console.debug(`[content-script] Attempting to reconnect (${reconnectAttempts}/${MAX_RECONNECT_ATTEMPTS})`);
           setTimeout(connectToDevTools, 500);
+        } else {
+          // Сбрасываем счетчик после задержки для повторных попыток
+          setTimeout(() => {
+            reconnectAttempts = 0;
+          }, 5000);
         }
       }
     });
@@ -167,9 +182,16 @@ function connectToDevTools() {
     // Сброс счетчика попыток при успешном подключении
     reconnectAttempts = 0;
     panelConnected = true;
+    console.debug('[content-script] Connected to DevTools');
   } catch (error) {
     console.debug('[content-script] Failed to connect to DevTools', error);
     panelConnected = false;
+    
+    // Попытка переподключения при ошибке
+    if (reconnectAttempts < MAX_RECONNECT_ATTEMPTS && document.visibilityState === 'visible') {
+      reconnectAttempts++;
+      setTimeout(connectToDevTools, 1000);
+    }
   }
 }
 
@@ -201,20 +223,52 @@ function handleMessageEvent(event) {
         target: 'panel',
         data: cleanData
       });
+      
+      // Проверяем ошибки после отправки
+      if (chrome.runtime.lastError) {
+        const errorMsg = chrome.runtime.lastError.message;
+        if (errorMsg && (errorMsg.includes('message channel is closed') || 
+                         errorMsg.includes('back/forward cache') ||
+                         errorMsg.includes('Extension context invalidated'))) {
+          console.debug('[content-script] Port closed (BFCache or invalidated), reconnecting...');
+          panelConnected = false;
+          devToolsPort = null;
+          
+          // Переподключаемся, если страница видима
+          if (document.visibilityState === 'visible') {
+            connectToDevTools();
+          }
+          return;
+        }
+      }
     } catch (error) {
       // Игнорируем ошибку, связанную с BFCache
-      if (error.message && error.message.includes('message channel is closed')) {
-        console.debug('[content-script] Port closed due to BFCache, ignoring message');
+      if (error.message && (error.message.includes('message channel is closed') ||
+                            error.message.includes('back/forward cache'))) {
+        console.debug('[content-script] Port closed due to BFCache, reconnecting...');
         panelConnected = false;
+        devToolsPort = null;
+        
+        // Переподключаемся, если страница видима
+        if (document.visibilityState === 'visible') {
+          connectToDevTools();
+        }
         return;
       }
       console.debug('[content-script] Failed to send message via port', error);
       devToolsPort = null;
       panelConnected = false;
-      connectToDevTools();
+      
+      // Переподключаемся, если страница видима
+      if (document.visibilityState === 'visible') {
+        connectToDevTools();
+      }
     }
   } else {
-    console.debug('[content-script] DevTools port not available or panel closed, skipping message');
+    // Если порт недоступен, пытаемся переподключиться
+    if (!devToolsPort && document.visibilityState === 'visible') {
+      connectToDevTools();
+    }
   }
 }
 
