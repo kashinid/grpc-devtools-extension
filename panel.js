@@ -69,6 +69,15 @@ function initConnection() {
 
     port = chrome.runtime.connect({ name: 'grpc-devtools-port' });
 
+    // КРИТИЧЕСКИ ВАЖНО: проверяем chrome.runtime.lastError после connect
+    // Предотвращаем "Unchecked runtime.lastError" предупреждения
+    if (chrome.runtime.lastError) {
+      const errorMsg = chrome.runtime.lastError.message;
+      console.debug('[panel] Error connecting to background:', errorMsg);
+      port = null;
+      return false;
+    }
+
     // Настройка обработчика сообщений
     port.onMessage.addListener(messageListener);
 
@@ -83,6 +92,20 @@ function initConnection() {
     }
 
     port.postMessage({ type: 'init', tabId: inspectedTabId });
+    
+    // КРИТИЧЕСКИ ВАЖНО: проверяем chrome.runtime.lastError после postMessage
+    // Предотвращаем "Unchecked runtime.lastError" предупреждения
+    if (chrome.runtime.lastError) {
+      const errorMsg = chrome.runtime.lastError.message;
+      if (errorMsg && (errorMsg.includes('message channel is closed') || 
+                       errorMsg.includes('back/forward cache') ||
+                       errorMsg.includes('Extension context invalidated'))) {
+        console.debug('[panel] Port closed during initialization:', errorMsg);
+        port = null;
+        return false;
+      }
+    }
+    
     console.debug('[panel] Connection initialized successfully');
     return true;
   } catch (e) {
@@ -720,7 +743,19 @@ clearBtn.onclick = () => {
   renderList();
 
   if (isExtensionContextValid()) {
-    chrome.runtime.sendMessage({ action: "clearRequests" });
+    chrome.runtime.sendMessage({ action: "clearRequests" }, (response) => {
+      // КРИТИЧЕСКИ ВАЖНО: проверяем chrome.runtime.lastError после sendMessage
+      // Предотвращаем "Unchecked runtime.lastError" предупреждения
+      if (chrome.runtime.lastError) {
+        const errorMsg = chrome.runtime.lastError.message;
+        // Игнорируем ошибки, связанные с bfcache или закрытыми портами
+        if (errorMsg && !errorMsg.includes('message channel is closed') &&
+            !errorMsg.includes('back/forward cache') &&
+            !errorMsg.includes('Receiving end does not exist')) {
+          console.debug('[panel] Error sending clearRequests message:', errorMsg);
+        }
+      }
+    });
   }
 };
 
@@ -739,7 +774,19 @@ captureToggle.onclick = () => {
   updateCaptureButton();
 
   if (isExtensionContextValid()) {
-    chrome.runtime.sendMessage({ action: "setCapture", enabled: isCapturing });
+    chrome.runtime.sendMessage({ action: "setCapture", enabled: isCapturing }, (response) => {
+      // КРИТИЧЕСКИ ВАЖНО: проверяем chrome.runtime.lastError после sendMessage
+      // Предотвращаем "Unchecked runtime.lastError" предупреждения
+      if (chrome.runtime.lastError) {
+        const errorMsg = chrome.runtime.lastError.message;
+        // Игнорируем ошибки, связанные с bfcache или закрытыми портами
+        if (errorMsg && !errorMsg.includes('message channel is closed') &&
+            !errorMsg.includes('back/forward cache') &&
+            !errorMsg.includes('Receiving end does not exist')) {
+          console.debug('[panel] Error sending setCapture message:', errorMsg);
+        }
+      }
+    });
   }
 };
 
@@ -871,7 +918,15 @@ searchPrevBtn.onclick = () => {
 
 // === Message Listener ===
 const messageListener = (message) => {
-  if (!contextValid || message.action !== "gRPCNetworkCall" || !isCapturing) return;
+  if (!contextValid) return;
+  
+  // Обрабатываем pong-сообщения для подтверждения соединения
+  if (message.action === 'pong') {
+    // Соединение активно
+    return;
+  }
+  
+  if (message.action !== "gRPCNetworkCall" || !isCapturing) return;
 
   const data = message.data;
   const id = ++requestIdCounter;
@@ -900,6 +955,9 @@ const messageListener = (message) => {
 };
 
 // === Проверка и восстановление соединения ===
+let connectionCheckInterval = null;
+const CONNECTION_CHECK_INTERVAL = 5000; // Проверка каждые 5 секунд
+
 function checkAndRestoreConnection() {
   if (!contextValid) {
     console.debug('[panel] Context is not valid, cannot check connection');
@@ -916,8 +974,32 @@ function checkAndRestoreConnection() {
   // Проверяем, можем ли мы отправить сообщение
   try {
     if (port) {
-      port.postMessage({ action: 'ping' });
-      return true;
+      // Проверяем, что порт еще подключен, отправляя ping
+      try {
+        port.postMessage({ action: 'ping', tabId: inspectedTabId });
+        
+        // КРИТИЧЕСКИ ВАЖНО: проверяем chrome.runtime.lastError сразу после postMessage
+        // Предотвращаем "Unchecked runtime.lastError" предупреждения
+        if (chrome.runtime.lastError) {
+          const errorMsg = chrome.runtime.lastError.message;
+          if (errorMsg && (errorMsg.includes('message channel is closed') || 
+                           errorMsg.includes('back/forward cache') ||
+                           errorMsg.includes('Extension context invalidated'))) {
+            console.debug('[panel] Port is closed (BFCache or invalidated), reconnecting...', errorMsg);
+            port = null;
+            return initConnection();
+          }
+        }
+        return true;
+      } catch (e) {
+        // Если не можем отправить сообщение, порт закрыт
+        console.debug('[panel] Port is closed, reconnecting...', e.message);
+        port = null;
+        return initConnection();
+      }
+    } else {
+      // Порта нет, пытаемся создать новое соединение
+      return initConnection();
     }
   } catch (e) {
     // Если ошибка связана с недействительным контекстом, помечаем контекст как недействительный
@@ -927,14 +1009,29 @@ function checkAndRestoreConnection() {
       cleanupResources();
       return false;
     }
-  }
-
-  // Если порта нет или он недоступен, пытаемся восстановить соединение
-  if (!port || !isPortConnected(port)) {
+    // Другие ошибки - пытаемся переподключиться
+    console.debug('[panel] Error checking connection, reconnecting...', e.message);
+    port = null;
     return initConnection();
   }
+}
 
-  return true;
+// Периодическая проверка соединения
+function startConnectionCheck() {
+  stopConnectionCheck();
+  
+  connectionCheckInterval = setInterval(() => {
+    if (document.visibilityState === 'visible' && contextValid) {
+      checkAndRestoreConnection();
+    }
+  }, CONNECTION_CHECK_INTERVAL);
+}
+
+function stopConnectionCheck() {
+  if (connectionCheckInterval) {
+    clearInterval(connectionCheckInterval);
+    connectionCheckInterval = null;
+  }
 }
 
 // Проверка, подключен ли порт
@@ -942,6 +1039,17 @@ function isPortConnected(port) {
   try {
     // Проверяем, можем ли мы отправить сообщение
     port.postMessage({ action: 'check' });
+    
+    // КРИТИЧЕСКИ ВАЖНО: проверяем chrome.runtime.lastError сразу после postMessage
+    // Предотвращаем "Unchecked runtime.lastError" предупреждения
+    if (chrome.runtime.lastError) {
+      const errorMsg = chrome.runtime.lastError.message;
+      if (errorMsg && (errorMsg.includes('message channel is closed') || 
+                       errorMsg.includes('back/forward cache') ||
+                       errorMsg.includes('Extension context invalidated'))) {
+        return false;
+      }
+    }
     return true;
   } catch (e) {
     return false;
@@ -963,15 +1071,31 @@ document.addEventListener('visibilitychange', () => {
       } else {
         renderList();
       }
+      
+      // Запускаем периодическую проверку соединения
+      startConnectionCheck();
     } else {
       console.debug('[panel] Could not restore connection');
+      // Пытаемся еще раз через небольшую задержку
+      setTimeout(() => {
+        if (document.visibilityState === 'visible') {
+          checkAndRestoreConnection();
+          startConnectionCheck();
+        }
+      }, 1000);
     }
+  } else {
+    // Останавливаем проверку соединения, когда панель не видна
+    stopConnectionCheck();
   }
 });
 
 // === Очистка ресурсов при закрытии панели ===
 function cleanupResources() {
   console.debug('[panel] Cleaning up resources before panel closure');
+
+  // Останавливаем проверку соединения
+  stopConnectionCheck();
 
   // Очищаем данные
   requests = [];
@@ -1056,6 +1180,9 @@ function initPanel() {
   updateCaptureButton();
   performSearch();
   updateNavigationButtonsState();
+
+  // Запускаем периодическую проверку соединения
+  startConnectionCheck();
 
   console.debug('[panel] Panel initialized successfully');
 }

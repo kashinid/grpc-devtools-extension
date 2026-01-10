@@ -29,6 +29,7 @@
       "resources": [
         "connect-web-interceptor.js",
         "grpc-web-inject.js",
+        "fetch-interceptor.js",
         "devtools.html",
         "panel.html"
       ],
