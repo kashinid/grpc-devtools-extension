@@ -6,96 +6,104 @@
   <title>gRPC-Web DevTools</title>
   <style>
     :root {
-      /* Цвета для светлой темы (Taiga UI v3) */
-      --bg: #f5f5f6; /* tui-base-02 */
-      --bg-panel: #ffffff; /* tui-base-01 */
-      --bg-hover: #ededf0; /* tui-base-03 */
-      --bg-selected: #e7e8eb; /* tui-base-03 hover */
-      --border: #d7d8db; /* tui-base-04 */
-      --text: #2c2d37; /* tui-base-08 */
-      --text-light: #5c6370; /* tui-base-07 */
-      --text-lighter: #828996; /* tui-base-06 */
-      --accent: #526ED3; /* tui-primary */
-      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      --shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.24);
+      /* Цвета для светлой темы (Google Chrome DevTools style) */
+      --bg: #f5f5f5;
+      --bg-panel: #ffffff;
+      --bg-hover: #f8f9fa;
+      --bg-selected: #e8f0fe;
+      --border: #dadce0;
+      --text: #202124;
+      --text-light: #5f6368;
+      --text-lighter: #80868b;
+      --accent: #1a73e8;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --shadow: 0 1px 2px rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
       --transition: all 0.2s ease;
-      --success-bg: #e8f5e9;
-      --success-text: #4caf50; /* tui-success */
-      --warning-bg: #fff3e0;
-      --warning-text: #ff9800; /* tui-warning */
-      --error-bg: #ffebee;
-      --error-text: #f44336; /* tui-error */
-      --highlight: rgba(82, 110, 211, 0.2); /* tui-primary with opacity */
-      --highlight-current: var(--accent);
-      --code-bg: #f5f5f6; /* tui-base-02 */
+      --success-bg: #e6f4ea;
+      --success-text: #34a853;
+      --warning-bg: #fef7e0;
+      --warning-text: #fbbc04;
+      --error-bg: #fce8e6;
+      --error-text: #ea4335;
+      --highlight: rgba(26, 115, 232, 0.15);
+      --highlight-current: #1a73e8;
+      --highlight-current-text: #ffffff;
+      --focus-ring: rgba(26, 115, 232, 0.2);
+      --code-bg: #f8f9fa;
     }
 
     @media (prefers-color-scheme: dark) {
       :root:not(.theme-light) {
-        /* Цвета для темной темы (Taiga UI v3) */
-        --bg: #1a1b1f; /* tui-base-09 */
-        --bg-panel: #2c2d37; /* tui-base-08 */
-        --bg-hover: #3a3b42; /* tui-base-08 hover */
-        --bg-selected: #484951; /* tui-base-08 selected */
-        --border: #5c6370; /* tui-base-07 */
-        --text: #f5f5f6; /* tui-base-02 */
-        --text-light: #b8bcc8; /* tui-base-05 */
-        --text-lighter: #828996; /* tui-base-06 */
-        --accent: #6B7DD8; /* tui-primary для темной темы */
-        --code-bg: #2c2d37; /* tui-base-08 */
-        --success-bg: #1b3a1f;
-        --success-text: #66bb6a; /* tui-success для темной темы */
-        --warning-bg: #3d2e1a;
-        --warning-text: #ffb74d; /* tui-warning для темной темы */
+        /* Цвета для темной темы (Google Chrome DevTools style) */
+        --bg: #1e1e1e;
+        --bg-panel: #292a2d;
+        --bg-hover: #2d2e30;
+        --bg-selected: #3c4043;
+        --border: #5f6368;
+        --text: #e8eaed;
+        --text-light: #9aa0a6;
+        --text-lighter: #80868b;
+        --accent: #8ab4f8;
+        --code-bg: #2d2e30;
+        --success-bg: #1e3522;
+        --success-text: #81c995;
+        --warning-bg: #3d3520;
+        --warning-text: #fdd663;
         --error-bg: #3d1f1f;
-        --error-text: #ef5350; /* tui-error для темной темы */
-        --highlight: rgba(107, 125, 216, 0.2); /* tui-primary с opacity для темной темы */
-        --highlight-current: var(--accent);
+        --error-text: #f28b82;
+        --highlight: rgba(138, 180, 248, 0.2);
+        --highlight-current: #8ab4f8;
+        --highlight-current-text: #1e1e1e;
+        --focus-ring: rgba(138, 180, 248, 0.3);
       }
     }
 
-    /* Принудительная темная тема (Taiga UI v3) */
+    /* Принудительная темная тема (Google Chrome DevTools style) */
     :root.theme-dark {
-      --bg: #1a1b1f; /* tui-base-09 */
-      --bg-panel: #2c2d37; /* tui-base-08 */
-      --bg-hover: #3a3b42; /* tui-base-08 hover */
-      --bg-selected: #484951; /* tui-base-08 selected */
-      --border: #5c6370; /* tui-base-07 */
-      --text: #f5f5f6; /* tui-base-02 */
-      --text-light: #b8bcc8; /* tui-base-05 */
-      --text-lighter: #828996; /* tui-base-06 */
-      --accent: #6B7DD8; /* tui-primary для темной темы */
-      --code-bg: #2c2d37; /* tui-base-08 */
-      --success-bg: #1b3a1f;
-      --success-text: #66bb6a; /* tui-success для темной темы */
-      --warning-bg: #3d2e1a;
-      --warning-text: #ffb74d; /* tui-warning для темной темы */
+      --bg: #1e1e1e;
+      --bg-panel: #292a2d;
+      --bg-hover: #2d2e30;
+      --bg-selected: #3c4043;
+      --border: #5f6368;
+      --text: #e8eaed;
+      --text-light: #9aa0a6;
+      --text-lighter: #80868b;
+      --accent: #8ab4f8;
+      --code-bg: #2d2e30;
+      --success-bg: #1e3522;
+      --success-text: #81c995;
+      --warning-bg: #3d3520;
+      --warning-text: #fdd663;
       --error-bg: #3d1f1f;
-      --error-text: #ef5350; /* tui-error для темной темы */
-      --highlight: rgba(107, 125, 216, 0.2); /* tui-primary с opacity для темной темы */
-      --highlight-current: var(--accent);
+      --error-text: #f28b82;
+      --highlight: rgba(138, 180, 248, 0.2);
+      --highlight-current: #8ab4f8;
+      --highlight-current-text: #1e1e1e;
+      --focus-ring: rgba(138, 180, 248, 0.3);
     }
 
-    /* Принудительная светлая тема (Taiga UI v3) */
+    /* Принудительная светлая тема (Google Chrome DevTools style) */
     :root.theme-light {
-      --bg: #f5f5f6; /* tui-base-02 */
-      --bg-panel: #ffffff; /* tui-base-01 */
-      --bg-hover: #ededf0; /* tui-base-03 */
-      --bg-selected: #e7e8eb; /* tui-base-03 hover */
-      --border: #d7d8db; /* tui-base-04 */
-      --text: #2c2d37; /* tui-base-08 */
-      --text-light: #5c6370; /* tui-base-07 */
-      --text-lighter: #828996; /* tui-base-06 */
-      --accent: #526ED3; /* tui-primary */
-      --code-bg: #f5f5f6; /* tui-base-02 */
-      --success-bg: #e8f5e9;
-      --success-text: #4caf50; /* tui-success */
-      --warning-bg: #fff3e0;
-      --warning-text: #ff9800; /* tui-warning */
-      --error-bg: #ffebee;
-      --error-text: #f44336; /* tui-error */
-      --highlight: rgba(82, 110, 211, 0.2); /* tui-primary with opacity */
-      --highlight-current: var(--accent);
+      --bg: #f5f5f5;
+      --bg-panel: #ffffff;
+      --bg-hover: #f8f9fa;
+      --bg-selected: #e8f0fe;
+      --border: #dadce0;
+      --text: #202124;
+      --text-light: #5f6368;
+      --text-lighter: #80868b;
+      --accent: #1a73e8;
+      --code-bg: #f8f9fa;
+      --success-bg: #e6f4ea;
+      --success-text: #34a853;
+      --warning-bg: #fef7e0;
+      --warning-text: #fbbc04;
+      --error-bg: #fce8e6;
+      --error-text: #ea4335;
+      --highlight: rgba(26, 115, 232, 0.15);
+      --highlight-current: #1a73e8;
+      --highlight-current-text: #ffffff;
+      --focus-ring: rgba(26, 115, 232, 0.2);
     }
 
     body {
@@ -235,7 +243,7 @@
     #search-input:focus {
       outline: none;
       border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(51, 102, 255, 0.2);
+      box-shadow: 0 0 0 2px var(--focus-ring);
     }
 
     /* Навигация поиска */
@@ -400,39 +408,39 @@
 
     pre .json-punctuation {
       color: var(--json-punctuation-color, var(--text-lighter));
-      opacity: 0.7;
+      opacity: 0.8;
     }
 
     @media (prefers-color-scheme: dark) {
       :root:not(.theme-light) {
-        /* Цвета подсветки JSON для темной темы (Taiga UI v3) */
-        --json-key-color: #6B7DD8; /* tui-primary */
-        --json-string-color: #66bb6a; /* tui-success */
-        --json-number-color: #ffb74d; /* tui-warning */
-        --json-boolean-color: #ffb74d; /* tui-warning */
-        --json-null-color: #b8bcc8; /* tui-base-05 */
-        --json-punctuation-color: #828996; /* tui-base-06 */
+        /* Цвета подсветки JSON для темной темы (Google Chrome DevTools style) */
+        --json-key-color: #9cdcfe;
+        --json-string-color: #ce9178;
+        --json-number-color: #b5cea8;
+        --json-boolean-color: #569cd6;
+        --json-null-color: #569cd6;
+        --json-punctuation-color: #80868b;
       }
     }
 
     :root.theme-dark {
-      /* Цвета подсветки JSON для темной темы (Taiga UI v3) */
-      --json-key-color: #6B7DD8; /* tui-primary */
-      --json-string-color: #66bb6a; /* tui-success */
-      --json-number-color: #ffb74d; /* tui-warning */
-      --json-boolean-color: #ffb74d; /* tui-warning */
-      --json-null-color: #b8bcc8; /* tui-base-05 */
-      --json-punctuation-color: #828996; /* tui-base-06 */
+      /* Цвета подсветки JSON для темной темы (Google Chrome DevTools style) */
+      --json-key-color: #9cdcfe;
+      --json-string-color: #ce9178;
+      --json-number-color: #b5cea8;
+      --json-boolean-color: #569cd6;
+      --json-null-color: #569cd6;
+      --json-punctuation-color: #80868b;
     }
 
     :root.theme-light {
-      /* Цвета подсветки JSON для светлой темы (Taiga UI v3) */
-      --json-key-color: #526ED3; /* tui-primary */
-      --json-string-color: #4caf50; /* tui-success */
-      --json-number-color: #ff9800; /* tui-warning */
-      --json-boolean-color: #ff9800; /* tui-warning */
-      --json-null-color: #5c6370; /* tui-base-07 */
-      --json-punctuation-color: #828996; /* tui-base-06 */
+      /* Цвета подсветки JSON для светлой темы (Google Chrome DevTools style) */
+      --json-key-color: #0c73a2;
+      --json-string-color: #032f62;
+      --json-number-color: #005cc5;
+      --json-boolean-color: #e36209;
+      --json-null-color: #6f42c1;
+      --json-punctuation-color: #80868b;
     }
 
     mark.highlight {
@@ -440,16 +448,16 @@
       color: var(--text);
       border-radius: 2px;
       padding: 0 2px;
-      font-weight: bold;
+      font-weight: 500;
     }
 
     /* Выделение текущего совпадения (более яркое) */
     mark.highlight-current {
       background-color: var(--highlight-current);
-      color: white;
+      color: var(--highlight-current-text);
       border-radius: 2px;
       padding: 0 2px;
-      font-weight: bold;
+      font-weight: 600;
     }
 
     /* Иконка темы - скрыта по умолчанию, показывается только при необходимости */
