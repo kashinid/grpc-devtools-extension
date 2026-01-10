@@ -9,27 +9,30 @@
       /* Цвета для светлой темы (Google Chrome DevTools style) */
       --bg: #f5f5f5;
       --bg-panel: #ffffff;
-      --bg-hover: #f8f9fa;
+      --bg-hover: #f1f3f4;
       --bg-selected: #e8f0fe;
       --border: #dadce0;
       --text: #202124;
-      --text-light: #5f6368;
-      --text-lighter: #80868b;
+      --text-light: #3c4043;
+      --text-lighter: #5f6368;
       --accent: #1a73e8;
+      --accent-hover: #1557b0;
       --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
       --shadow: 0 1px 2px rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
       --transition: all 0.2s ease;
       --success-bg: #e6f4ea;
-      --success-text: #34a853;
+      --success-text: #137333;
       --warning-bg: #fef7e0;
-      --warning-text: #fbbc04;
+      --warning-text: #ea8600;
       --error-bg: #fce8e6;
-      --error-text: #ea4335;
-      --highlight: rgba(26, 115, 232, 0.15);
+      --error-text: #c5221f;
+      --highlight: rgba(26, 115, 232, 0.16);
       --highlight-current: #1a73e8;
       --highlight-current-text: #ffffff;
-      --focus-ring: rgba(26, 115, 232, 0.2);
+      --focus-ring: rgba(26, 115, 232, 0.4);
       --code-bg: #f8f9fa;
+      --scrollbar-thumb: #c1c1c1;
+      --scrollbar-thumb-hover: #a8a8a8;
     }
 
     @media (prefers-color-scheme: dark) {
@@ -37,24 +40,27 @@
         /* Цвета для темной темы (Google Chrome DevTools style) */
         --bg: #1e1e1e;
         --bg-panel: #292a2d;
-        --bg-hover: #2d2e30;
+        --bg-hover: #323639;
         --bg-selected: #3c4043;
         --border: #5f6368;
         --text: #e8eaed;
-        --text-light: #9aa0a6;
-        --text-lighter: #80868b;
+        --text-light: #bdc1c6;
+        --text-lighter: #9aa0a6;
         --accent: #8ab4f8;
-        --code-bg: #2d2e30;
-        --success-bg: #1e3522;
+        --accent-hover: #aecbfa;
+        --code-bg: #1e1e1e;
+        --success-bg: #1e3a21;
         --success-text: #81c995;
-        --warning-bg: #3d3520;
+        --warning-bg: #3d351f;
         --warning-text: #fdd663;
         --error-bg: #3d1f1f;
         --error-text: #f28b82;
-        --highlight: rgba(138, 180, 248, 0.2);
+        --highlight: rgba(138, 180, 248, 0.24);
         --highlight-current: #8ab4f8;
         --highlight-current-text: #1e1e1e;
-        --focus-ring: rgba(138, 180, 248, 0.3);
+        --focus-ring: rgba(138, 180, 248, 0.4);
+        --scrollbar-thumb: #5f6368;
+        --scrollbar-thumb-hover: #80868b;
       }
     }
 
@@ -62,48 +68,54 @@
     :root.theme-dark {
       --bg: #1e1e1e;
       --bg-panel: #292a2d;
-      --bg-hover: #2d2e30;
+      --bg-hover: #323639;
       --bg-selected: #3c4043;
       --border: #5f6368;
       --text: #e8eaed;
-      --text-light: #9aa0a6;
-      --text-lighter: #80868b;
+      --text-light: #bdc1c6;
+      --text-lighter: #9aa0a6;
       --accent: #8ab4f8;
-      --code-bg: #2d2e30;
-      --success-bg: #1e3522;
+      --accent-hover: #aecbfa;
+      --code-bg: #1e1e1e;
+      --success-bg: #1e3a21;
       --success-text: #81c995;
-      --warning-bg: #3d3520;
+      --warning-bg: #3d351f;
       --warning-text: #fdd663;
       --error-bg: #3d1f1f;
       --error-text: #f28b82;
-      --highlight: rgba(138, 180, 248, 0.2);
+      --highlight: rgba(138, 180, 248, 0.24);
       --highlight-current: #8ab4f8;
       --highlight-current-text: #1e1e1e;
-      --focus-ring: rgba(138, 180, 248, 0.3);
+      --focus-ring: rgba(138, 180, 248, 0.4);
+      --scrollbar-thumb: #5f6368;
+      --scrollbar-thumb-hover: #80868b;
     }
 
     /* Принудительная светлая тема (Google Chrome DevTools style) */
     :root.theme-light {
       --bg: #f5f5f5;
       --bg-panel: #ffffff;
-      --bg-hover: #f8f9fa;
+      --bg-hover: #f1f3f4;
       --bg-selected: #e8f0fe;
       --border: #dadce0;
       --text: #202124;
-      --text-light: #5f6368;
-      --text-lighter: #80868b;
+      --text-light: #3c4043;
+      --text-lighter: #5f6368;
       --accent: #1a73e8;
+      --accent-hover: #1557b0;
       --code-bg: #f8f9fa;
       --success-bg: #e6f4ea;
-      --success-text: #34a853;
+      --success-text: #137333;
       --warning-bg: #fef7e0;
-      --warning-text: #fbbc04;
+      --warning-text: #ea8600;
       --error-bg: #fce8e6;
-      --error-text: #ea4335;
-      --highlight: rgba(26, 115, 232, 0.15);
+      --error-text: #c5221f;
+      --highlight: rgba(26, 115, 232, 0.16);
       --highlight-current: #1a73e8;
       --highlight-current-text: #ffffff;
-      --focus-ring: rgba(26, 115, 232, 0.2);
+      --focus-ring: rgba(26, 115, 232, 0.4);
+      --scrollbar-thumb: #c1c1c1;
+      --scrollbar-thumb-hover: #a8a8a8;
     }
 
     body {
@@ -169,7 +181,11 @@
 
     .toolbar-btn:hover {
       background: var(--bg-hover);
-      color: var(--text-lighter);
+      color: var(--text);
+    }
+    
+    .toolbar-btn:active {
+      background: var(--bg-selected);
     }
 
     /* Переключатель - фиксируем размер */
@@ -205,6 +221,7 @@
       background: var(--success-bg);
       color: var(--success-text);
       border-color: var(--success-text);
+      box-shadow: 0 0 0 1px var(--success-text);
     }
 
     #capture-toggle.on::before {
@@ -216,11 +233,20 @@
       background: var(--error-bg);
       color: var(--error-text);
       border-color: var(--error-text);
+      box-shadow: 0 0 0 1px var(--error-text);
     }
 
     #capture-toggle.off::before {
       background: var(--error-text);
       opacity: 1;
+    }
+    
+    #capture-toggle:hover {
+      transform: scale(1.05);
+    }
+    
+    #capture-toggle:active {
+      transform: scale(0.95);
     }
 
     /* Поиск с четкими границами */
@@ -245,6 +271,11 @@
       border-color: var(--accent);
       box-shadow: 0 0 0 2px var(--focus-ring);
     }
+    
+    #search-input::placeholder {
+      color: var(--text-lighter);
+      opacity: 0.8;
+    }
 
     /* Навигация поиска */
     .search-nav {
@@ -257,6 +288,16 @@
       flex-shrink: 0;
       white-space: nowrap;
     }
+    
+    .search-nav button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    
+    .search-nav button:not(:disabled):hover {
+      background: var(--bg-hover);
+      color: var(--accent);
+    }
 
     .search-nav button {
       width: 24px;
@@ -268,10 +309,11 @@
     #search-count {
       min-width: 40px;
       text-align: center;
-      color: var(--text-lighter);
+      color: var(--text-light);
       font-weight: 500;
       overflow: hidden;
       text-overflow: ellipsis;
+      font-size: 12px;
     }
 
     /* Список запросов */
@@ -294,7 +336,8 @@
       padding: 24px;
       text-align: center;
       color: var(--text-light);
-      font-style: italic;
+      font-style: normal;
+      font-size: 13px;
     }
 
     /* Добавляем четкие границы между запросами */
@@ -319,20 +362,27 @@
       background: var(--bg-selected);
       font-weight: 600;
       border-left-color: var(--accent);
+      border-left-width: 3px;
+    }
+    
+    .request-item.selected .method-name {
+      color: var(--accent);
+      font-weight: 600;
     }
 
     .method-name {
-      font-weight: 600;
+      font-weight: 500;
       color: var(--accent);
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .method-type {
-      font-size: 0.8em;
+      font-size: 0.85em;
       color: var(--text-light);
       overflow: hidden;
       text-overflow: ellipsis;
+      font-weight: 400;
     }
 
     /* Детали */
@@ -364,7 +414,7 @@
     .details h4 {
       margin-top: 16px;
       margin-bottom: 8px;
-      color: var(--text-lighter);
+      color: var(--text-light);
       font-weight: 600;
       padding-bottom: 4px;
       border-bottom: 1px solid var(--border);
@@ -407,8 +457,8 @@
     }
 
     pre .json-punctuation {
-      color: var(--json-punctuation-color, var(--text-lighter));
-      opacity: 0.8;
+      color: var(--json-punctuation-color, var(--text-light));
+      opacity: 0.75;
     }
 
     @media (prefers-color-scheme: dark) {
@@ -435,12 +485,12 @@
 
     :root.theme-light {
       /* Цвета подсветки JSON для светлой темы (Google Chrome DevTools style) */
-      --json-key-color: #0c73a2;
-      --json-string-color: #032f62;
+      --json-key-color: #0451a5;
+      --json-string-color: #0a3069;
       --json-number-color: #005cc5;
-      --json-boolean-color: #e36209;
-      --json-null-color: #6f42c1;
-      --json-punctuation-color: #80868b;
+      --json-boolean-color: #cf222e;
+      --json-null-color: #8250df;
+      --json-punctuation-color: #3c4043;
     }
 
     mark.highlight {
@@ -467,7 +517,8 @@
 
     /* Скроллбар */
     ::-webkit-scrollbar {
-      width: 8px;
+      width: 12px;
+      height: 12px;
     }
 
     ::-webkit-scrollbar-track {
@@ -475,12 +526,25 @@
     }
 
     ::-webkit-scrollbar-thumb {
-      background: var(--border);
-      border-radius: 4px;
+      background: var(--scrollbar-thumb);
+      border-radius: 6px;
+      border: 3px solid transparent;
+      background-clip: content-box;
+      min-height: 32px;
     }
 
     ::-webkit-scrollbar-thumb:hover {
+      background: var(--scrollbar-thumb-hover);
+      background-clip: content-box;
+    }
+    
+    ::-webkit-scrollbar-thumb:active {
       background: var(--text-lighter);
+      background-clip: content-box;
+    }
+    
+    ::-webkit-scrollbar-corner {
+      background: transparent;
     }
   </style>
 </head>
